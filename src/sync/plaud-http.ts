@@ -3,7 +3,12 @@ import { basename, dirname, join } from 'node:path';
 
 /** macOS uses Foundation like Plaude Archiver; other platforms retain fetch. */
 export async function fetchPlaudAuthorization(url: string, init: RequestInit): Promise<Response> {
-  if (process.platform !== 'darwin') return fetch(url, init);
+  if (process.platform !== 'darwin') {
+    // Plaud's firewall answers the runtime's default User-Agent with an HTML 403, so name the client.
+    const headers = new Headers(init.headers);
+    headers.set('User-Agent', 'OpenPlod');
+    return fetch(url, { ...init, headers });
+  }
   const binary = join(dirname(process.execPath), 'plaud-http');
   if (!existsSync(binary)) {
     if (basename(process.execPath).startsWith('openplod-server')) throw new Error('Native Plaud transport is missing. Reinstall OpenPlod.');
